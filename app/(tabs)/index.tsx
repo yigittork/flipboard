@@ -19,6 +19,8 @@ import Animated, {
     ZoomIn,
     SlideInDown,
     LinearTransition,
+    Easing,
+    withRepeat,
     type SharedValue
 } from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
@@ -129,7 +131,76 @@ const Page = ({ item, index, scrollY }: { item: NewsItem, index: number, scrollY
     );
 };
 
-// 2. Category Selection Screen ("Valley" Design Concept)
+// --- YENİ BİLEŞEN: Preparing Feed Screen (Shader-like Animation) ---
+const PreparingFeed = ({ onFinish }: { onFinish: () => void }) => {
+    // Animation Replicating the GLSL Shader Feel using Native Primitives
+    const sv = useSharedValue(0);
+
+    useEffect(() => {
+        sv.value = withRepeat(withTiming(1, { duration: 2000, easing: Easing.linear }), -1);
+
+        // Simulating loading time
+        const timer = setTimeout(() => {
+            onFinish();
+        }, 3000); // 3 seconds viewing time
+        return () => clearTimeout(timer);
+    }, []);
+
+    const Ring = ({ index, size, color }: { index: number, size: number, color: string }) => {
+        const animatedStyle = useAnimatedStyle(() => {
+            const rotation = interpolate(sv.value, [0, 1], [0, 360 * (index % 2 === 0 ? 1 : -1)]);
+            const scale = interpolate(sv.value, [0, 0.5, 1], [1, 1.1 + (index * 0.05), 1]);
+            const opacity = interpolate(sv.value, [0, 0.5, 1], [0.3, 0.8, 0.3]);
+
+            return {
+                transform: [
+                    { rotate: `${rotation}deg` },
+                    { scale }
+                ],
+                opacity
+            };
+        });
+
+        return (
+            <Animated.View
+                style={[
+                    styles.ring,
+                    { width: size, height: size, borderRadius: size / 2, borderColor: color },
+                    animatedStyle
+                ]}
+            />
+        );
+    };
+
+    return (
+        <View style={styles.container}>
+            <View style={StyleSheet.absoluteFill}>
+                {/* Deep Dark Background */}
+                <LinearGradient colors={['#000000', '#0a0a0a', '#111111']} style={StyleSheet.absoluteFill} />
+            </View>
+
+            <View style={styles.preparingContent}>
+                <View style={styles.ringsContainer}>
+                    {/* Nested Rings to simulate the shader interference pattern */}
+                    <Ring index={1} size={width * 0.8} color="#4c1d95" />
+                    <Ring index={2} size={width * 0.6} color="#be185d" />
+                    <Ring index={3} size={width * 0.4} color="#e11d48" />
+                    <Ring index={4} size={width * 0.2} color="#fbbf24" />
+
+                    {/* Center Glow */}
+                    <Animated.View style={[styles.centerGlow]} />
+                </View>
+
+                <Animated.View entering={FadeInUp.delay(500)} style={styles.preparingTextContainer}>
+                    <Text style={styles.preparingTitle}>Personalizing</Text>
+                    <Text style={styles.preparingSubtitle}>Curating your story valley...</Text>
+                </Animated.View>
+            </View>
+        </View>
+    );
+};
+
+// 2. Category Selection Screen (Updated Styles for Visibility)
 const CategorySelection = ({ onComplete }: { onComplete: (cats: string[]) => void }) => {
     const [selected, setSelected] = useState<string[]>([]);
     const insets = useSafeAreaInsets();
@@ -143,7 +214,7 @@ const CategorySelection = ({ onComplete }: { onComplete: (cats: string[]) => voi
             {/* 1. Ambient Background Layer */}
             <ShaderAnimation />
             <LinearGradient
-                colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0.9)']}
+                colors={['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.7)', '#000000']}
                 style={StyleSheet.absoluteFill}
             />
 
@@ -156,7 +227,7 @@ const CategorySelection = ({ onComplete }: { onComplete: (cats: string[]) => voi
                 <Text style={styles.headerSubtitle}>Curate your personal reading valley.</Text>
             </Animated.View>
 
-            {/* 3. The "Valley" Container - Floating Menu */}
+            {/* 3. The "Valley" Container - NOW MORE VISIBLE */}
             <Animated.View
                 entering={FadeInUp.delay(500).springify().damping(12)}
                 style={[
@@ -164,8 +235,8 @@ const CategorySelection = ({ onComplete }: { onComplete: (cats: string[]) => voi
                     { marginBottom: insets.bottom + 20 }
                 ]}
             >
-                {/* Glassmorphism Background for the Valley */}
-                <BlurView intensity={80} style={StyleSheet.absoluteFill} tint="dark" />
+                {/* Enhanced Glassmorphism */}
+                <BlurView intensity={40} style={StyleSheet.absoluteFill} tint="systemThinMaterialDark" />
                 <View style={[styles.valleyInner, { paddingBottom: 80 }]}>
                     <Text style={styles.valleyLabel}>SELECT INTERESTS</Text>
 
@@ -187,9 +258,9 @@ const CategorySelection = ({ onComplete }: { onComplete: (cats: string[]) => voi
                                             isSelected && styles.valleyItemSelected
                                         ]}
                                     >
-                                        <Image source={{ uri: cat.image }} style={[styles.valleyImage, isSelected && { opacity: 0.5 }]} />
+                                        <Image source={{ uri: cat.image }} style={[styles.valleyImage, isSelected && { opacity: 0.4 }]} />
                                         <LinearGradient
-                                            colors={isSelected ? ['rgba(225, 40, 40, 0.4)', 'rgba(225, 40, 40, 0.1)'] : ['rgba(0,0,0,0.3)', 'rgba(0,0,0,0.7)']}
+                                            colors={isSelected ? ['rgba(225, 40, 40, 0.5)', 'rgba(225, 40, 40, 0.2)'] : ['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.8)']}
                                             style={StyleSheet.absoluteFill}
                                         />
 
@@ -210,7 +281,7 @@ const CategorySelection = ({ onComplete }: { onComplete: (cats: string[]) => voi
                     </View>
                 </View>
 
-                {/* Floating Action Button within the Valley */}
+                {/* Floating Action Button */}
                 {selected.length > 0 && (
                     <Animated.View
                         entering={SlideInDown.springify()}
@@ -236,7 +307,7 @@ const CategorySelection = ({ onComplete }: { onComplete: (cats: string[]) => voi
 // --- MAIN SCREEN ---
 const MainScreen = () => {
     const { selectedCategories, setSelectedCategories } = useAppContext();
-    const [hasOnboarded, setHasOnboarded] = useState(false);
+    const [viewState, setViewState] = useState<'onboarding' | 'preparing' | 'feed'>('onboarding');
     const [data, setData] = useState<NewsItem[]>([]);
     const scrollY = useSharedValue(0);
 
@@ -245,25 +316,34 @@ const MainScreen = () => {
     });
 
     useEffect(() => {
-        // If categories represent a completed onboarding state, use them
-        if (selectedCategories && selectedCategories.length > 0) {
+        if (selectedCategories && selectedCategories.length > 0 && viewState === 'onboarding') {
+            // If we already have categories, skip directly to feed (or preparing if preferred)
             setData(generateNews(selectedCategories.join(',')));
-            setHasOnboarded(true);
+            setViewState('feed');
         }
     }, [selectedCategories]);
 
     const handleOnboardingComplete = (cats: string[]) => {
         setSelectedCategories(cats);
-        // Transition handled by useEffect when state updates
+        setData(generateNews(cats.join(',')));
+        setViewState('preparing'); // Go to preparing screen
     };
 
-    if (!hasOnboarded || data.length === 0) {
+    const handlePreparationFinished = () => {
+        setViewState('feed');
+    }
+
+    if (viewState === 'onboarding') {
         return <CategorySelection onComplete={handleOnboardingComplete} />;
+    }
+
+    if (viewState === 'preparing') {
+        return <PreparingFeed onFinish={handlePreparationFinished} />;
     }
 
     // Feed Screen
     return (
-        <Animated.View style={styles.container} entering={FadeInUp.duration(600)}>
+        <Animated.View style={styles.container} entering={FadeInUp.duration(800)}>
             <Stack.Screen options={{ headerShown: false }} />
             <StatusBar
                 barStyle="light-content"
@@ -298,6 +378,58 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: '#000',
     },
+    // Preparing Styles
+    preparingContent: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        zIndex: 10,
+    },
+    ringsContainer: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 60,
+    },
+    ring: {
+        position: 'absolute',
+        borderWidth: 2,
+        backgroundColor: 'transparent',
+        shadowColor: "white",
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.5,
+        shadowRadius: 10,
+    },
+    centerGlow: {
+        width: 20,
+        height: 20,
+        borderRadius: 10,
+        backgroundColor: '#fff',
+        shadowColor: "#fff",
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 1,
+        shadowRadius: 20,
+        elevation: 10,
+    },
+    preparingTextContainer: {
+        marginTop: 40,
+        alignItems: 'center',
+    },
+    preparingTitle: {
+        color: '#fff',
+        fontSize: 28,
+        fontWeight: '300',
+        letterSpacing: 2,
+        textAlign: 'center',
+        marginBottom: 8,
+        fontFamily: 'System',
+    },
+    preparingSubtitle: {
+        color: 'rgba(255,255,255,0.6)',
+        fontSize: 16,
+        letterSpacing: 1,
+        textAlign: 'center',
+    },
+
     headerContainer: {
         alignItems: 'center',
         paddingHorizontal: 20,
@@ -311,7 +443,6 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         marginBottom: 4,
         textShadowColor: 'rgba(0,0,0,0.5)',
-        textShadowRadius: 10,
     },
     headerSubtitle: {
         fontSize: 16,
@@ -325,9 +456,14 @@ const styles = StyleSheet.create({
         marginTop: 30,
         borderRadius: 32,
         overflow: 'hidden',
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.15)',
-        backgroundColor: 'rgba(0,0,0,0.2)', // Semi-transparent based
+        borderWidth: 1.5, // Thicker border
+        borderColor: 'rgba(255,255,255,0.2)', // More visible border
+        backgroundColor: 'rgba(30,30,30,0.7)', // Darker, more opaque background
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.5,
+        shadowRadius: 20,
+        elevation: 15,
     },
     valleyInner: {
         flex: 1,
@@ -357,25 +493,27 @@ const styles = StyleSheet.create({
         borderRadius: 24,
         overflow: 'hidden',
         position: 'relative',
-        backgroundColor: '#222',
+        backgroundColor: '#1a1a1a', // Slightly lighter card bg
         borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.1)',
+        borderColor: 'rgba(255,255,255,0.15)', // Visible card border
         // Shadow for depth "levitation"
         shadowColor: "#000",
         shadowOffset: {
             width: 0,
             height: 4,
         },
-        shadowOpacity: 0.3,
-        shadowRadius: 4.65,
+        shadowOpacity: 0.4,
+        shadowRadius: 6,
         elevation: 8,
     },
     valleyItemSelected: {
         borderColor: Colors.accent,
+        borderWidth: 2, // Thicker Selection Border
         transform: [{ scale: 1.02 }], // Slight grow
         shadowColor: Colors.accent,
-        shadowOpacity: 0.5,
-        shadowRadius: 10,
+        shadowOpacity: 0.6,
+        shadowRadius: 12,
+        elevation: 12,
     },
     valleyImage: {
         ...StyleSheet.absoluteFillObject,
@@ -420,14 +558,16 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.accent,
         flexDirection: 'row',
         alignItems: 'center',
-        paddingVertical: 16,
-        paddingHorizontal: 32,
+        paddingVertical: 18,
+        paddingHorizontal: 36,
         borderRadius: 100,
         shadowColor: Colors.accent,
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.5,
-        shadowRadius: 10,
+        shadowOpacity: 0.6,
+        shadowRadius: 12,
         elevation: 10,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.3)',
     },
     fabText: {
         color: '#fff',
